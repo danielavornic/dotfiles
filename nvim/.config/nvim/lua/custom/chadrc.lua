@@ -6,6 +6,7 @@ M.ui = {
   nvdash = { load_on_startup = false },
   statusline = {
     theme = "minimal",
+    separator_style = "round",
   },
   hl_override = {
     -- General syntax italics
