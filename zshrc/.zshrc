@@ -5,6 +5,10 @@ if [[ -d "$HOME/.dotnet" ]]; then
   export DOTNET_CLI_TELEMETRY_OPTOUT=1
 fi
 
+if [[ -o interactive && -t 0 && -z $CLAUDECODE && -z $NO_NU && -z $ZSH_EXECUTION_STRING && -x /opt/homebrew/bin/nu ]]; then
+  exec /opt/homebrew/bin/nu
+fi
+
 export PATH="$HOME/.local/bin:$PATH"
 
 export ZSH="$HOME/.oh-my-zsh"
@@ -15,9 +19,7 @@ VI_MODE_SET_CURSOR=true
 
 source $ZSH/oh-my-zsh.sh
 
-export NVM_DIR="$HOME/.nvm"
-[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
-[ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"
+eval "$(fnm env --use-on-cd --shell zsh)"
 
 export PATH=$PATH:/usr/local/bin
 export PATH="$PATH:/opt/nvim/"
