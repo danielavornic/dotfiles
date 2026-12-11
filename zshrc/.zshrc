@@ -1,3 +1,10 @@
+# Initialize Homebrew (macOS Apple Silicon or Linux/WSL)
+if [[ -x /opt/homebrew/bin/brew ]]; then
+  eval "$(/opt/homebrew/bin/brew shellenv)"
+elif [[ -x /home/linuxbrew/.linuxbrew/bin/brew ]]; then
+  eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
+fi
+
 # .NET SDK and global tools (Power Platform CLI)
 if [[ -d "$HOME/.dotnet" ]]; then
   export DOTNET_ROOT="$HOME/.dotnet"
@@ -5,11 +12,11 @@ if [[ -d "$HOME/.dotnet" ]]; then
   export DOTNET_CLI_TELEMETRY_OPTOUT=1
 fi
 
-if [[ -o interactive && -t 0 && -z $CLAUDECODE && -z $NO_NU && -z $ZSH_EXECUTION_STRING && -x /opt/homebrew/bin/nu ]]; then
-  exec /opt/homebrew/bin/nu
+if [[ -o interactive && -t 0 && -z $CLAUDECODE && -z $NO_NU && -z $ZSH_EXECUTION_STRING ]] && command -v nu >/dev/null 2>&1; then
+  exec "$(command -v nu)"
 fi
 
-export PATH="$HOME/.local/bin:$PATH"
+export PATH="$HOME/.local/bin:$HOME/bin:$PATH"
 
 export ZSH="$HOME/.oh-my-zsh"
 
@@ -17,48 +24,41 @@ plugins=(git zsh-autosuggestions zsh-syntax-highlighting vi-mode)
 VI_MODE_RESET_PROMPT_ON_MODE_CHANGE=true
 VI_MODE_SET_CURSOR=true
 
-source $ZSH/oh-my-zsh.sh
+[[ -f "$ZSH/oh-my-zsh.sh" ]] && source "$ZSH/oh-my-zsh.sh"
 
-eval "$(fnm env --use-on-cd --shell zsh)"
+command -v fnm >/dev/null 2>&1 && eval "$(fnm env --use-on-cd --shell zsh)"
 
-export PATH=$PATH:/usr/local/bin
-export PATH="$PATH:/opt/nvim/"
-export PATH="$PATH:/home/danielavornic/bin"
+export PATH="$PATH:/usr/local/bin:/opt/nvim/"
 
 export STARSHIP_CONFIG="$HOME/.config/starship/starship.toml"
-eval "$(starship init zsh)"
+command -v starship >/dev/null 2>&1 && eval "$(starship init zsh)"
 
 alias y='yazi'
 
 # bun completions
-[ -s "/home/danielavornic/.bun/_bun" ] && source "/home/danielavornic/.bun/_bun"
+[ -s "$HOME/.bun/_bun" ] && source "$HOME/.bun/_bun"
 # bun
 export BUN_INSTALL="$HOME/.bun"
 export PATH="$BUN_INSTALL/bin:$PATH"
 
 alias tt='timetrace'
 
-
 [ -f ~/.fzf.zsh ] && source ~/.fzf.zsh
 
-export PATH=$PATH:~/go/bin
-export PATH=$PATH:/usr/local/go/bin
+export PATH="$PATH:$HOME/go/bin:/usr/local/go/bin"
 
-alias oo="cd ~/Library/Mobile Documents/iCloud~md~obsidian/Documents/DanaGardens"
-
+alias oo="cd ~/Library/Mobile\ Documents/iCloud~md~obsidian/Documents/DanaGardens"
 
 alias ls='eza -l --icons --group-directories-first --color=always'
 
 [[ $(uname) == "Linux" ]] && alias fd="fdfind" && alias cat="batcat"
 [[ $(uname) == "Darwin" ]] && alias cat="bat"
 
-alias szsh="source ~/dotfiles/zshrc/.zshrc"
+alias szsh="source ~/.zshrc"
 alias oc="opencode"
 
 # for my linux setup
 alias telegram='~/Downloads/Telegram/Telegram'
-
-
 
 # pnpm
 if [[ "$OSTYPE" == darwin* ]]; then
@@ -87,16 +87,17 @@ fi
 unset __conda_setup
 # <<< conda initialize <<<
 
-
 pish() {
   ~/.bun/bin/bun ~/Projects/pish/src/cli.ts "$@"
 }
 
- export VISUAL=/opt/homebrew/bin/nvim
-   export EDITOR=/opt/homebrew/bin/nvim
+if command -v nvim >/dev/null 2>&1; then
+  export VISUAL="$(command -v nvim)"
+  export EDITOR="$(command -v nvim)"
+fi
 
 # Dev containers for the current folder: dc-up, dc-run claude, dc-sh, dc-down, ...
-source "$HOME/dotfiles/zshrc/devcontainer.zsh"
+[[ -r "$HOME/dotfiles/zshrc/devcontainer.zsh" ]] && source "$HOME/dotfiles/zshrc/devcontainer.zsh"
 
 # Railpen harness: the dc-* functions pinned to harness-agent, from any folder
 export RAILPEN_HA="$HOME/railpen_dev1/harness-agent"
@@ -112,11 +113,12 @@ alias rp-proxy-status='docker ps --filter name=railpen-cred-proxy --format "{{.N
 alias rp-proxy-logs='docker logs --tail 50 -f railpen-cred-proxy'
 export RAILPEN_KB_PATH="/mnt/c/Users/DanVor/OneDrive - Softwire Technology Limited/Consulting - Low Code Citizen Developer Accelerator Programme"
 [[ -r ~/.config/railpen/secrets.env ]] && source ~/.config/railpen/secrets.env   # RAILPEN_GITLAB_TOKEN
-# Linux-only: Homebrew (linuxbrew) and Hunk (https://hunk.dev)
+
+# Linux-only: Hunk (https://hunk.dev)
 if [[ "$OSTYPE" == linux* ]]; then
-  [[ -x /home/linuxbrew/.linuxbrew/bin/brew ]] && eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
   export PATH="$HOME/.hunk/bin:$PATH"
 fi
+
 # herdr-automatic-rename: live tab naming hook
 for _f in $HOME/.config/herdr/plugins/github-installations/herdr-automatic-rename-*/*/checkout/shell/hook.zsh(N) \
           $HOME/.config/herdr/plugins/github/herdr-automatic-rename-*/shell/hook.zsh(N); do
@@ -124,5 +126,4 @@ for _f in $HOME/.config/herdr/plugins/github-installations/herdr-automatic-renam
 done
 
 # zoxide must be initialised last (its doctor checks this)
-eval "$(zoxide init zsh)"
-alias cd='z'
+command -v zoxide >/dev/null 2>&1 && eval "$(zoxide init zsh)" && alias cd='z'

@@ -1,0 +1,189 @@
+import { complete } from "@earendil-works/pi-ai";
+import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { execFile } from "node:child_process";
+
+const MAX_LEN = 48;
+const MODE = (process.env.PI_TMUX_RENAME ?? "window").toLowerCase(); // window | session | both
+const CUSTOM_TYPE = "tmux-title-summary";
+
+function cleanName(value: string): string {
+  return value
+    .replace(/[`$\\\"'\n\r\t]/g, " ")
+    .replace(/[^\p{L}\p{N}._:/#@+\-= ]/gu, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, MAX_LEN)
+    .trim() || "pi";
+}
+
+function contentToText(content: unknown): string {
+  if (typeof content === "string") return content;
+  if (Array.isArray(content)) {
+    return content
+      .map((block: any) => block?.type === "text" ? block.text : "")
+      .filter(Boolean)
+      .join(" ");
+  }
+  return "";
+}
+
+function getSavedSummary(ctx: ExtensionContext): string | undefined {
+  const latest = [...ctx.sessionManager.getEntries()].reverse().find((entry: any) =>
+    entry.type === "custom" && entry.customType === CUSTOM_TYPE && typeof entry.data?.title === "string"
+  ) as any;
+  return latest?.data?.title;
+}
+
+function getConversationText(ctx: ExtensionContext): string {
+  return ctx.sessionManager.getBranch()
+    .filter((entry: any) => entry.type === "message" && ["user", "assistant"].includes(entry.message?.role))
+    .map((entry: any) => `${entry.message.role}: ${contentToText(entry.message.content)}`.trim())
+    .filter((line: string) => line.length > 0)
+    .join("\n\n");
+}
+
+function fallbackName(ctx: ExtensionContext, piName?: string): string {
+  const sessionName = piName?.trim() || ctx.sessionManager.getSessionName?.()?.trim();
+  if (sessionName) return cleanName(sessionName);
+
+  const firstUser = ctx.sessionManager.getEntries().find((entry: any) =>
+    entry.type === "message" && entry.message?.role === "user"
+  ) as any;
+
+  const firstPrompt = contentToText(firstUser?.message?.content);
+  if (firstPrompt.trim()) return cleanName(firstPrompt);
+
+  const cwd = ctx.cwd || process.cwd();
+  return cleanName(cwd.split("/").filter(Boolean).pop() || "pi");
+}
+
+function deriveName(ctx: ExtensionContext, piName?: string): string {
+  return cleanName(getSavedSummary(ctx) || fallbackName(ctx, piName));
+}
+
+async function summarizeTitle(ctx: ExtensionContext): Promise<string | undefined> {
+  if (!ctx.model) return undefined;
+
+  const conversationText = getConversationText(ctx);
+  if (!conversationText.trim()) return undefined;
+
+  const auth = await ctx.modelRegistry.getApiKeyAndHeaders(ctx.model);
+  if (!auth.ok || !auth.apiKey) return undefined;
+
+  const response = await complete(
+    ctx.model,
+    {
+      messages: [{
+        role: "user" as const,
+        content: [{
+          type: "text" as const,
+          text: [
+            "Create a concise tmux window title for this Pi coding-agent conversation.",
+            "Return only the title, 3-7 words, no quotes, no punctuation unless useful.",
+            "Prefer a descriptive summary of the task over copying the first words.",
+            "",
+            "<conversation>",
+            conversationText.slice(-12000),
+            "</conversation>",
+          ].join("\n"),
+        }],
+        timestamp: Date.now(),
+      }],
+    },
+    { apiKey: auth.apiKey, headers: auth.headers, reasoningEffort: "minimal", signal: ctx.signal },
+  );
+
+  const title = response.content
+    .filter((c): c is { type: "text"; text: string } => c.type === "text")
+    .map((c) => c.text)
+    .join(" ");
+
+  return cleanName(title);
+}
+
+function runTmux(args: string[]) {
+  if (!process.env.TMUX) return;
+  execFile("tmux", args, { timeout: 1000 }, () => {});
+}
+
+function renameTmux(name: string) {
+  if (!process.env.TMUX) return;
+
+  // Target the pane that launched this pi process. Without -t, tmux can apply
+  // the rename to whichever client/window it considers current (often the first
+  // or currently active window), which is not necessarily where pi is running.
+  const paneTarget = process.env.TMUX_PANE;
+
+  if (MODE === "window" || MODE === "both") {
+    runTmux(paneTarget ? ["rename-window", "-t", paneTarget, name] : ["rename-window", name]);
+  }
+
+  if (MODE === "session" || MODE === "both") {
+    if (!paneTarget) {
+      runTmux(["rename-session", name]);
+      return;
+    }
+
+    execFile("tmux", ["display-message", "-p", "-t", paneTarget, "#S"], { timeout: 1000 }, (error, stdout) => {
+      const sessionTarget = stdout.trim();
+      if (!error && sessionTarget) runTmux(["rename-session", "-t", sessionTarget, name]);
+    });
+  }
+}
+
+export default function (pi: ExtensionAPI) {
+  let last = "";
+  let poll: NodeJS.Timeout | undefined;
+  let summarizing = false;
+
+  const update = (ctx: ExtensionContext) => {
+    const next = deriveName(ctx, pi.getSessionName());
+    if (next !== last) {
+      last = next;
+      renameTmux(next);
+    }
+  };
+
+  const refreshSummary = async (ctx: ExtensionContext) => {
+    if (summarizing) return;
+    summarizing = true;
+    try {
+      const title = await summarizeTitle(ctx);
+      if (!title || title === getSavedSummary(ctx)) return;
+      pi.appendEntry(CUSTOM_TYPE, { title, createdAt: Date.now() });
+      update(ctx);
+    } finally {
+      summarizing = false;
+    }
+  };
+
+  pi.on("session_start", async (_event, ctx) => {
+    update(ctx);
+
+    // Built-in /name writes a session_info entry without starting an agent turn.
+    // Poll lightly so tmux follows the current conversation/thread name immediately.
+    if (poll) clearInterval(poll);
+    poll = setInterval(() => update(ctx), 1000);
+    poll.unref?.();
+  });
+
+  pi.on("message_end", async (_event, ctx) => update(ctx));
+  pi.on("agent_end", async (_event, ctx) => {
+    await refreshSummary(ctx);
+    update(ctx);
+  });
+
+  pi.on("session_shutdown", async () => {
+    if (poll) clearInterval(poll);
+    poll = undefined;
+  });
+
+  pi.registerCommand("tmux-title", {
+    description: "Rename the current tmux window from a generated conversation summary",
+    handler: async (_args, ctx) => {
+      await refreshSummary(ctx);
+      update(ctx);
+      ctx.ui.notify(`tmux title: ${last}`, "success");
+    },
+  });
+}

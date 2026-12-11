@@ -1,0 +1,22 @@
+{
+  "base_currency": "MDL",
+  "statements_dir": "~/Documents/acc statements",
+  "keychain_token": "actual-budget-token",
+  "offbudget_transfer_category": "Savings",
+  "fx_spread_category": "Bank fees",
+  "accounts": {
+    "maib-gama": { "name": "MAIB Gama 5149", "id": "09856325-68ea-4aaf-8b9f-acce7a06b07f", "currency": "MDL" },
+    "maib-visa-1095": { "name": "MAIB Visa 1095", "id": "0263c12a-0c72-48fe-9a45-ea16b7bfd257", "currency": "MDL" },
+    "maib-daily": { "name": "MAIB Daily 9067", "id": "a5db5e68-7925-46fb-a04c-7e1cfcfa552a", "currency": "MDL" },
+    "vb-mdl": { "name": "VB MDL 9216", "id": "cc0027b5-235a-4115-9abb-bcf6bb689203", "currency": "MDL" },
+    "vb-ron": { "name": "VB RON 9715", "id": "6fd5a9de-526e-4eca-9ff5-825292cb7246", "currency": "RON" },
+    "bt-ron": { "name": "BT RON", "id": "cdcb530e-e7c2-4c79-a3b0-ea730fea707e", "currency": "RON" },
+    "bt-eur": { "name": "BT EUR", "id": "f3813a3c-2841-4d52-a2f0-b37111fde49c", "currency": "EUR" },
+    "bt-ron-savings": { "name": "BT RON Savings", "id": "1421675b-310f-4f6d-8aec-e95c8a1de296", "currency": "RON" },
+    "revolut-current-ron": { "name": "RON Revolut", "id": "aade181c-519e-4d73-a91d-66fe3faf2b99", "currency": "RON" },
+    "revolut-current-gbp": { "name": "GBP Revolut", "id": "21abdecc-7f88-41a4-922e-9ab40fb10537", "currency": "GBP" },
+    "revolut-current-eur": { "name": "EUR Revolut", "id": "c3ee6d35-bfba-4e55-8c8e-0183d44e0c0f", "currency": "EUR" },
+    "revolut-current-usd": { "name": "USD Revolut", "id": "eb86fa32-37e8-4ff8-9661-acb427c10d7a", "currency": "USD" },
+    "revolut-deposit-usd": { "name": "USD Revolut Savings", "id": "b2a96226-42a3-4318-85be-95a5d620c9d5", "currency": "USD" }
+  }
+}

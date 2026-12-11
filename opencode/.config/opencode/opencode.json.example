@@ -1,0 +1,48 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "plugin": [
+    "superpowers@git+https://github.com/obra/superpowers.git",
+    "@sveltejs/opencode"
+  ],
+  "mcp": {
+    "Sanity": {
+      "headers": {
+        "Authorization": "Bearer ${SANITY_MCP_TOKEN}"
+      },
+      "type": "remote",
+      "url": "https://mcp.sanity.io"
+    },
+    "servers": {
+      "playwright": {
+        "type": "local",
+        "command": [
+          "npx",
+          "-y",
+          "@playwright/mcp@latest",
+          "--extension"
+        ]
+      },
+      "chrome-devtools": {
+        "type": "local",
+        "command": [
+          "npx",
+          "-y",
+          "chrome-devtools-mcp@latest",
+          "--autoConnect"
+        ]
+      },
+      "browse": {
+        "type": "local",
+        "command": [
+          "/Users/danielavornic/.local/bin/browse",
+          "mcp"
+        ],
+        "cwd": "/Users/danielavornic",
+        "pool": true,
+        "environment": {
+          "OPENCODE_BROWSER_RUNTIME": "auto-update"
+        }
+      }
+    }
+  }
+}

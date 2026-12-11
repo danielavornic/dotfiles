@@ -1,0 +1,17 @@
+{
+  "defaultModel": "kimi-k3",
+  "defaultProvider": "opencode-go",
+  "defaultThinkingLevel": "max",
+  "lastChangelogVersion": "0.84.1",
+  "packages": [
+    "npm:pi-opencode-bridge",
+    "npm:pi-web-access",
+    "npm:pi-simplify",
+    "/Users/danielavornic/.vibe-island/pi-extension",
+    "npm:pi-mcp-adapter",
+    "npm:pi-claude-auth",
+    "npm:@maxedapps/pi-herdr-sidetrack",
+    "git:github.com/michael-denyer/pstack-claude"
+  ],
+  "theme": "github-dark-default"
+}
